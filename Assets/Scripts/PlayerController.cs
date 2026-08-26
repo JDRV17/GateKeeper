@@ -4,10 +4,12 @@ using UnityEngine.InputSystem;
 public class PlayerController : MonoBehaviour
 {
     private CharacterController controller;
+    private Animator animator;
     private float movementX;
     private float movementY;
 
     [SerializeField] private float speed = 5f;
+    [SerializeField] private float runSpeed = 10f; 
     [SerializeField] private float jumpSpeed = 6f;
     [SerializeField] private float gravity = -9.81f;
     [SerializeField] private float rotationSpeed = 10f;
@@ -17,6 +19,7 @@ public class PlayerController : MonoBehaviour
     void Start()
     {
         controller = GetComponent<CharacterController>();
+        animator = GetComponent<Animator>();
 
         if (Camera.main != null)
         {
@@ -53,23 +56,34 @@ public class PlayerController : MonoBehaviour
 
         Vector3 moveDirection = (camForward * movementY + camRight * movementX).normalized;
 
-        Vector3 movement = moveDirection * speed;
+        //Speed
+        bool isMoving = (movementX != 0 || movementY != 0);
+        bool isSprinting = Keyboard.current != null && Keyboard.current.leftShiftKey.isPressed;
+        float currentSpeed = (isMoving && isSprinting) ? runSpeed : speed;
+        Vector3 movement = moveDirection * currentSpeed;
+
+        // Manual Gravity
+        if (controller.isGrounded && velocity.y < 0)
+        {
+            velocity.y = -2f;
+        }
+        velocity.y += gravity * Time.deltaTime;
 
         // Rotation towards direction of movement
-        //Vector3 direction = new Vector3(movementX, 0.0f, movementY);
         if (moveDirection.sqrMagnitude > 0.01f)
         {
             Quaternion targetRotation = Quaternion.LookRotation(moveDirection);
             transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, rotationSpeed * Time.deltaTime);
         }
 
-        // Manual Gravity
-        if (controller.isGrounded && velocity.y < 0)
-        {
-            velocity.y = -2f; 
-        }
-        velocity.y += gravity * Time.deltaTime;
-
         controller.Move((movement + velocity) * Time.deltaTime);
+
+        //Animation controller
+        if (animator != null)
+        {
+            animator.SetBool("isMoving", isMoving);
+            animator.SetBool("isRunning", isMoving && isSprinting);
+            animator.SetBool("isJumping", !controller.isGrounded);
+        }
     }
 }
