@@ -13,6 +13,13 @@ public class PlayerController : MonoBehaviour
     [SerializeField] private float jumpSpeed = 6f;
     [SerializeField] private float gravity = -9.81f;
     [SerializeField] private float rotationSpeed = 10f;
+    [SerializeField] private float groundedOffset = 0.15f;
+    [SerializeField] private float jumpBufferTime = 0.2f;
+
+    private float airborneTimer;
+    private bool isJumpRequested = false;
+    private float jumpBufferTimer;
+
     private Vector3 velocity;
     private Transform cameraTransform;
 
@@ -40,16 +47,26 @@ public class PlayerController : MonoBehaviour
 
     void OnJump(InputValue jumpValue)
     {
-        bool jump = jumpValue.isPressed;
+        if (jumpValue.isPressed)
+        {
+            jumpBufferTimer = jumpBufferTime;
+        }
+        /*bool jump = jumpValue.isPressed;
         if (controller.isGrounded && jump)
         {
-            velocity.y = jumpSpeed; 
-        }
+            velocity.y = jumpSpeed;
+            isJumpRequested = true;
+        }*/
     }
 
     void Update()
     {
         //Vector3 movement = new Vector3(movementX, 0.0f, movementY) * speed;
+        if (jumpBufferTimer > 0f)
+        {
+            jumpBufferTimer -= Time.deltaTime;
+        }
+
         Vector3 camForward = cameraTransform.forward;
         Vector3 camRight = cameraTransform.right;
 
@@ -66,11 +83,14 @@ public class PlayerController : MonoBehaviour
         float currentSpeed = (isMoving && isSprinting) ? runSpeed : speed;
         Vector3 movement = moveDirection * currentSpeed;
 
-        // Manual Gravity
-        if (controller.isGrounded && velocity.y < 0)
+        if (controller.isGrounded && jumpBufferTimer > 0f)
         {
-            velocity.y = -2f;
+            velocity.y = jumpSpeed;
+            isJumpRequested = true;
+            jumpBufferTimer = 0f; 
         }
+
+        // Manual Gravity
         velocity.y += gravity * Time.deltaTime;
 
         // Rotation towards direction of movement
@@ -82,12 +102,27 @@ public class PlayerController : MonoBehaviour
 
         controller.Move((movement + velocity) * Time.deltaTime);
 
+        if (controller.isGrounded)
+        {
+            airborneTimer = 0f;
+            if (velocity.y <= 0)
+            {
+                velocity.y = -2f;
+                isJumpRequested = false;
+            }
+        }
+        else
+        {
+            airborneTimer += Time.deltaTime; 
+        }
+
         //Animation controller
         if (animator != null)
         {
             animator.SetBool(isMovingHash, isMoving);
             animator.SetBool(isRunningHash, isMoving && isSprinting);
-            animator.SetBool(isJumpingHash, !controller.isGrounded);
+            bool shouldAnimateJump = isJumpRequested || (!controller.isGrounded && airborneTimer > groundedOffset);
+            animator.SetBool(isJumpingHash, shouldAnimateJump);
         }
     }
 }
