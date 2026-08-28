@@ -16,6 +16,10 @@ public class PlayerController : MonoBehaviour
     private Vector3 velocity;
     private Transform cameraTransform;
 
+    private static readonly int isMovingHash = Animator.StringToHash("isMoving");
+    private static readonly int isRunningHash = Animator.StringToHash("isRunning");
+    private static readonly int isJumpingHash = Animator.StringToHash("isJumping");
+
     void Start()
     {
         controller = GetComponent<CharacterController>();
@@ -81,9 +85,9 @@ public class PlayerController : MonoBehaviour
         //Animation controller
         if (animator != null)
         {
-            animator.SetBool("isMoving", isMoving);
-            animator.SetBool("isRunning", isMoving && isSprinting);
-            animator.SetBool("isJumping", !controller.isGrounded);
+            animator.SetBool(isMovingHash, isMoving);
+            animator.SetBool(isRunningHash, isMoving && isSprinting);
+            animator.SetBool(isJumpingHash, !controller.isGrounded);
         }
     }
 }
